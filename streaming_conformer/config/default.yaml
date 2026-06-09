@@ -1,0 +1,74 @@
+hf_languages:
+  - hindi
+hf_token: null
+hf_streaming: false
+train_limit: null 
+val_limit: 4500
+
+
+# bash streaming_conformer/scripts/download_tokenizer.sh
+tokenizer:
+  model_path: tokenizer/hi_256/tokenizer.model
+  vocab_size: 256
+
+audio:
+  sample_rate: 16000
+  n_mels: 80
+  hop_length: 160
+  max_duration_sec: 20.0
+  min_duration_sec: 0.1
+
+spec_aug:
+  enabled: true
+  freq_mask_param: 27
+  time_mask_param: 150
+  n_freq_masks: 3
+  n_time_masks: 3
+
+# ── Model (~19.5M params) — right size for 20k-100k samples ──
+# d_model=256, n_heads=4, n_layers=12 → 19.5M total
+# Scale up to larger model only after this converges (WER < 50%)
+#
+# Param table for reference:
+#   d=128  L=6  → ~3M    (tiny, for <10k samples)
+#   d=256  L=12 → ~19.5M (small, for 20k-100k samples)  ← current
+#   d=384  L=12 → ~43M   (medium, for 100k-500k samples)
+#   d=768  L=11 → ~154M  (large, for 500k+ samples)
+model:
+  d_model: 384
+  n_heads: 6
+  n_layers: 12
+  conv_kernel_size: 31
+  ff_expansion: 4
+  dropout: 0.1
+  vocab_size: 256      # set automatically from tokenizer at runtime
+
+# ── Optimizer ─────────────────────────────────────────────────
+optimizer:
+  lr: 0.0003
+  warmup_steps: 5000   # ~3 epochs with 20k samples — much more appropriate
+  max_steps: 100000
+
+# ── W&B ──────────────────────────────────────────────────────
+wandb:
+  enabled: true
+  project: indic-asr
+  run_name: hindi_420kdt_43M
+  tags:
+    - conformer
+    - ctc
+    - 43M
+
+
+batch_size: 4
+accum_steps: 8
+num_workers: 4
+device: cuda
+mixed_precision: true
+seed: 42
+
+output_dir: runs/hindiexp001
+log_every_n_steps: 50
+eval_every_n_steps: 500
+save_every_n_steps: 1000
+keep_last_n_ckpts: 2
